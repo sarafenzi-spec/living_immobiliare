@@ -1,0 +1,523 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🏢 Living Verona - Assistente AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #eef2f7, #d9e2ec);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 1000px;
+            height: 94vh;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #0b2b4a, #1c4e70);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .chat-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .chat-header .status {
+            font-size: 11px;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #4ade80;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+        .ai-badge {
+            background: #7c3aed;
+            color: #fff;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .header-badge {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 16px 20px;
+            overflow-y: auto;
+            background: #f9fbfd;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            max-width: 85%;
+            padding: 12px 18px;
+            border-radius: 16px;
+            line-height: 1.7;
+            animation: fadeIn 0.3s ease;
+            font-size: 14px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #1a3d5c;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.bot {
+            align-self: flex-start;
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        }
+        .message.bot strong {
+            color: #0b2b4a;
+        }
+        .message.bot ul,
+        .message.bot ol {
+            padding-left: 20px;
+            margin: 6px 0;
+        }
+        .message-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 12px;
+            margin: 8px 0;
+            border: 1px solid #e2e8f0;
+        }
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 12px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+        .upload-area:hover {
+            border-color: #1c4e70;
+            background: #f1f5f9;
+        }
+        .upload-area .icon {
+            font-size: 24px;
+            display: block;
+        }
+        .upload-area .text {
+            font-size: 13px;
+            color: #64748b;
+        }
+        .upload-area .text strong {
+            color: #1c4e70;
+        }
+        .sources {
+            align-self: flex-start;
+            max-width: 85%;
+            margin-top: 4px;
+            margin-left: 10px;
+            font-size: 11px;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border-left: 4px solid #1c4e70;
+        }
+        .sources a {
+            color: #1c4e70;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .typing-indicator {
+            align-self: flex-start;
+            padding: 10px 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            color: #64748b;
+            font-size: 13px;
+            display: none;
+        }
+        .typing-indicator.active {
+            display: block;
+        }
+        .typing-dots span {
+            display: inline-block;
+            animation: dotPulse 1.4s infinite;
+            font-size: 18px;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotPulse {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+        .chat-input {
+            padding: 12px 20px;
+            background: #ffffff;
+            border-top: 1px solid #e9edf2;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .chat-input .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .chat-input input[type="text"] {
+            flex: 1;
+            padding: 10px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 30px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        .chat-input input[type="text"]:focus {
+            border-color: #1c4e70;
+        }
+        .chat-input .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .chat-input .btn:hover {
+            transform: scale(1.02);
+        }
+        .chat-input .btn-send {
+            background: linear-gradient(135deg, #1c4e70, #0b2b4a);
+            color: #fff;
+        }
+        .chat-input .btn-image {
+            background: #e2e8f0;
+            color: #0b2b4a;
+        }
+        .chat-input .btn-image:hover {
+            background: #cbd5e1;
+        }
+        @media (max-width: 600px) {
+            .message { max-width: 94%; font-size: 13px; padding: 10px 14px; }
+            .sources { max-width: 94%; }
+            .chat-header h1 { font-size: 14px; }
+            .chat-input { padding: 8px 12px; }
+            .chat-input input[type="text"] { font-size: 13px; padding: 8px 12px; }
+            .chat-input .btn { font-size: 12px; padding: 8px 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1><span>🏢</span> Living Verona - AI</h1>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="ai-badge">🤖 AI Vision</span>
+                <span class="header-badge">📸 Analisi Immagini</span>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Pronto</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <strong>👋 Benvenuto in Living Verona - Assistente AI</strong><br /><br />
+                Posso aiutarti con:<br /><br />
+                <span style="font-weight:700;color:#0b2b4a;">📸 ANALISI IMMAGINI</span><br />
+                Carica una foto di un immobile e la analizzerò con intelligenza artificiale.<br /><br />
+                <span style="font-weight:700;color:#0b2b4a;">🏠 DOMANDE IMMOBILIARI</span><br />
+                Valutazioni, documenti, contratti, normative, APE, mutui e molto altro.<br /><br />
+                <span style="font-size:13px;color:#64748b;">
+                    💡 Carica un'immagine o scrivi una domanda qui sotto 👇
+                </span>
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <div class="upload-area" id="uploadArea">
+                <span class="icon">📸</span>
+                <span class="text">
+                    <strong>Clicca</strong> o <strong>trascina</strong> un'immagine qui<br />
+                    <span style="font-size:11px;color:#94a3b8;">JPG, PNG, WEBP - Max 10MB</span>
+                </span>
+            </div>
+
+            <div class="input-row">
+                <input type="text" id="userInput" placeholder="Scrivi una domanda..." />
+                <button class="btn btn-image" id="imageButton">🖼️</button>
+                <button class="btn btn-send" id="sendButton">Invia</button>
+            </div>
+
+            <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const imageButton = document.getElementById('imageButton');
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const statusText = document.getElementById('statusText');
+
+        let pendingImage = null;
+
+        function addMessage(type, text, imageUrl = null, sources = []) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            if (imageUrl) {
+                const img = document.createElement('img');
+                img.src = imageUrl;
+                img.className = 'message-image';
+                img.alt = 'Immagine caricata';
+                messageDiv.appendChild(img);
+            }
+
+            const textDiv = document.createElement('div');
+            textDiv.innerHTML = text.replace(/\n/g, '<br>');
+            messageDiv.appendChild(textDiv);
+
+            chatMessages.appendChild(messageDiv);
+
+            if (type === 'bot' && sources.length > 0) {
+                const sourcesDiv = document.createElement('div');
+                sourcesDiv.className = 'sources';
+                let html = '📎 <strong>Fonti ufficiali:</strong><br>';
+                sources.forEach((s, i) => {
+                    html += `
+                        <div class="source-item">
+                            ${i + 1}. <a href="${s.link}" target="_blank">${s.title}</a>
+                            <span style="color: #94a3b8;"> (${s.date})</span><br>
+                            <span style="font-size: 11px; color: #64748b;">${s.excerpt}</span>
+                        </div>
+                    `;
+                });
+                sourcesDiv.innerHTML = html;
+                chatMessages.appendChild(sourcesDiv);
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'typing-indicator active';
+            div.id = 'typingIndicator';
+            div.innerHTML = '🤖 L\'AI sta analizzando <span class="typing-dots"><span>.</span><span>.</span><span>.</span></span>';
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTyping() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        async function sendQuestion(question) {
+            try {
+                statusText.textContent = 'Elaborazione...';
+                showTyping();
+
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+
+                const data = await response.json();
+                hideTyping();
+                statusText.textContent = 'Connesso';
+
+                if (data.success) {
+                    addMessage('bot', data.answer, null, data.sources || []);
+                } else {
+                    addMessage('bot', '⚠️ ' + (data.error || 'Errore sconosciuto'));
+                }
+
+            } catch (error) {
+                hideTyping();
+                statusText.textContent = 'Errore!';
+                addMessage('bot', '⚠️ Errore di connessione al server.');
+            }
+        }
+
+        async function sendImageForAnalysis(file, question = '') {
+            try {
+                statusText.textContent = 'Analisi immagine...';
+                showTyping();
+
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('question', question);
+
+                const response = await fetch('/api/analyze-image', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                hideTyping();
+                statusText.textContent = 'Connesso';
+
+                if (data.success) {
+                    addMessage('bot', data.analysis, data.imageUrl);
+                } else {
+                    addMessage('bot', '⚠️ ' + (data.error || 'Errore nell\'analisi'));
+                }
+
+            } catch (error) {
+                hideTyping();
+                statusText.textContent = 'Errore!';
+                addMessage('bot', '⚠️ Errore durante l\'analisi dell\'immagine.');
+            }
+        }
+
+        function handleSend() {
+            const text = userInput.value.trim();
+
+            if (pendingImage) {
+                // Se c'è un'immagine in attesa, la inviamo per l'analisi
+                const question = text || 'Analizza questa foto';
+                addMessage('user', question, URL.createObjectURL(pendingImage));
+                sendImageForAnalysis(pendingImage, text);
+                pendingImage = null;
+                userInput.value = '';
+                return;
+            }
+
+            if (!text) return;
+
+            addMessage('user', text);
+            userInput.value = '';
+            sendQuestion(text);
+        }
+
+        // ===== EVENTI =====
+
+        sendButton.addEventListener('click', handleSend);
+
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+
+        imageButton.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                pendingImage = files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    addMessage('user', '📸 Ho caricato un\'immagine. Chiedimi di analizzarla!', event.target.result);
+                };
+                reader.readAsDataURL(pendingImage);
+                userInput.focus();
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                pendingImage = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    addMessage('user', '📸 Ho caricato un\'immagine. Chiedimi di analizzarla!', event.target.result);
+                };
+                reader.readAsDataURL(pendingImage);
+                userInput.focus();
+            }
+            fileInput.value = '';
+        });
+
+        window.addEventListener('load', () => userInput.focus());
+
+        // Verifica che il server sia online
+        async function checkServer() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                console.log('✅ Server online:', data);
+                statusText.textContent = 'Connesso';
+            } catch (error) {
+                console.warn('⚠️ Server offline?');
+                statusText.textContent = 'Offline!';
+                addMessage('bot', '⚠️ **Il server non è in esecuzione!**\n\nPer avviarlo:\n1. Apri il terminale\n2. Vai nella cartella del progetto\n3. Digita: `node server.js`');
+            }
+        }
+        setTimeout(checkServer, 1000);
+    </script>
+</body>
+</html>
